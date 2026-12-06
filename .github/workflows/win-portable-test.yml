@@ -1,0 +1,52 @@
+name: Audacity 4.0.2 - Windows portable test
+on:
+  push:
+    branches: [win-portable-4.0.2]
+    paths: ['.github/workflows/win-portable-test.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.1'
+          arch: win64_msvc2022_64
+          modules: 'qt5compat qtnetworkauth qtshadertools qtwebsockets qtgraphs qtquick3d'
+          cache: true
+      - name: Configure, build and stage
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake -S . -B build-winportable -G Ninja -DCMAKE_BUILD_TYPE=Release -DAU4_BUILD_MODE=release -DAU4_BUILD_CONFIGURATION=app-portable -DMUSE_ENABLE_UNIT_TESTS=OFF -DCMAKE_INSTALL_PREFIX="%GITHUB_WORKSPACE%/stage/App/Audacity" || exit /b 1
+          cmake --build build-winportable || exit /b 1
+          cmake --install build-winportable || exit /b 1
+      - name: Verify and package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!(Select-String -Quiet -SimpleMatch -Pattern '-DWIN_PORTABLE' -Path build-winportable/build.ninja)) { throw 'WIN_PORTABLE definition missing' }
+          if (!(Test-Path stage/App/Audacity/bin/Audacity4.exe)) { throw 'Audacity4.exe missing' }
+          if (!(Test-Path stage/App/AppInfo/Launcher/AudacityPortable.ini)) { throw 'PortableApps launcher recipe missing' }
+          New-Item -ItemType Directory -Force stage/Data/settings | Out-Null
+          Compress-Archive -Path stage/* -DestinationPath audacity-4.0.2-winportable-x64-test.zip
+          Get-FileHash audacity-4.0.2-winportable-x64-test.zip | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audacity-4.0.2-winportable-x64-test
+          path: audacity-4.0.2-winportable-x64-test.zip
+          if-no-files-found: error
+          retention-days: 7

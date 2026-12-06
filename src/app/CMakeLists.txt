@@ -364,10 +364,11 @@ if (OS_IS_WIN)
 
     if (WIN_PORTABLE)
         # deploy the files and directory structure needed for the PortableApps.com format
-        install(DIRECTORY ${PROJECT_SOURCE_DIR}/build/PortableApps/App DESTINATION ${CMAKE_INSTALL_PREFIX}/../..)
-        install(DIRECTORY ${PROJECT_SOURCE_DIR}/build/PortableApps/Other DESTINATION ${CMAKE_INSTALL_PREFIX}/../..)
-        install(FILES ${PROJECT_SOURCE_DIR}/build/PortableApps/help.html DESTINATION ${CMAKE_INSTALL_PREFIX}/../..)
-        configure_file(${PROJECT_SOURCE_DIR}/build/PortableApps/appinfo.ini.in     ${CMAKE_INSTALL_PREFIX}/../../App/AppInfo/appinfo.ini   @ONLY)
+        set(AU4_PORTABLE_APPS_DIR "${PROJECT_SOURCE_DIR}/buildscripts/packaging/Windows/PortableApps")
+        install(DIRECTORY "${AU4_PORTABLE_APPS_DIR}/App" DESTINATION ${CMAKE_INSTALL_PREFIX}/../..)
+        install(DIRECTORY "${AU4_PORTABLE_APPS_DIR}/Other" DESTINATION ${CMAKE_INSTALL_PREFIX}/../..)
+        install(FILES "${AU4_PORTABLE_APPS_DIR}/help.html" DESTINATION ${CMAKE_INSTALL_PREFIX}/../..)
+        configure_file("${AU4_PORTABLE_APPS_DIR}/appinfo.ini.in" ${CMAKE_INSTALL_PREFIX}/../../App/AppInfo/appinfo.ini @ONLY)
     endif (WIN_PORTABLE)
 
     if (MSVC)
